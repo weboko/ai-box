@@ -10,12 +10,12 @@
     :root {
       color-scheme: light dark;
       --bg: #f9f9f7; --card: #ffffff; --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #898781;
-      --line: rgba(11, 11, 11, 0.1); --accent: #2a78d6;
+      --line: rgba(11, 11, 11, 0.1); --accent: #2468bd; --public: #b4470b; --public-bg: #fdeee3;
       --t-longread: #c2410c; --t-paper: #44403c; --t-notebook: #f57c00; --t-cockpit: #1f4fd1;
       --t-roadmap: #0f766e; --t-blueprint: #1c5cab; --t-atlas: #8c5a2b;
     }
     @media (prefers-color-scheme: dark) {
-      :root { --bg: #0d0d0d; --card: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #898781; --line: rgba(255, 255, 255, 0.1); --accent: #5598e7; --t-longread: #f97316; --t-paper: #d6d3d1; --t-notebook: #fb923c; --t-cockpit: #6d8cf0; --t-roadmap: #2dd4bf; --t-blueprint: #5598e7; --t-atlas: #d4a373; }
+      :root { --bg: #0d0d0d; --card: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #898781; --line: rgba(255, 255, 255, 0.1); --accent: #5598e7; --public: #ffb27a; --public-bg: #3a2413; --t-longread: #f97316; --t-paper: #d6d3d1; --t-notebook: #fb923c; --t-cockpit: #6d8cf0; --t-roadmap: #2dd4bf; --t-blueprint: #5598e7; --t-atlas: #d4a373; }
     }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -25,7 +25,8 @@
     .count { color: var(--ink-3); font-size: 0.9rem; margin: 0.3rem 0 0; }
     input[type="search"] { font: inherit; width: min(100%, 18rem); padding: 0.55rem 0.8rem; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
     .cards { display: grid; gap: 0.9rem; list-style: none; padding: 0; margin: 0; }
-    .card { display: block; position: relative; padding: 1.1rem 1.2rem 1.1rem 1.5rem; border-radius: 10px; background: var(--card); border: 1px solid var(--line); color: inherit; text-decoration: none; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .card { position: relative; border-radius: 10px; background: var(--card); border: 1px solid var(--line); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .card > a { display: block; padding: 1.1rem 1.2rem 1rem 1.5rem; color: inherit; text-decoration: none; }
     .card::before { content: ""; position: absolute; left: 0; top: 0.9rem; bottom: 0.9rem; width: 4px; border-radius: 0 4px 4px 0; background: var(--accent); }
     .card[data-template="longread"]::before, .card[data-template="editorial"]::before { background: var(--t-longread); }
     .card[data-template="paper"]::before { background: var(--t-paper); }
@@ -34,9 +35,7 @@
     .card[data-template="roadmap"]::before { background: var(--t-roadmap); }
     .card[data-template="blueprint"]::before { background: var(--t-blueprint); }
     .card[data-template="atlas"]::before, .card[data-template="explorer"]::before { background: var(--t-atlas); }
-    .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
-    .formats { color: var(--accent); font-size: 0.9rem; text-decoration: none; }
-    .formats:hover { text-decoration: underline; }
+    .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.2rem; }
     .card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.35); }
     .card time { font-size: 0.8rem; color: var(--ink-3); }
     .card h2 { font-size: 1.15rem; margin: 0.15rem 0 0.35rem; line-height: 1.3; }
@@ -44,9 +43,31 @@
     .tags { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; padding: 0; margin: 0.7rem 0 0; }
     .tags li { font-size: 0.72rem; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); }
     .empty { color: var(--ink-3); }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-bottom: 1.2rem; }
+    .bar input { flex: 1 1 14rem; }
+    .filters { display: flex; gap: 0.4rem; }
+    .filters button { min-height: 2.5rem; padding: 0 0.9rem; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 0.9rem; }
+    .filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .filters span { opacity: 0.7; font-variant-numeric: tabular-nums; }
+    .link { background: none; border: 0; padding: 0.4rem 0; color: var(--accent); font-size: 0.9rem; text-decoration: none; }
+    .link:hover { text-decoration: underline; }
+    .share { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; font-size: 0.85rem; }
+    .card .share { padding: 0 1.2rem 0.8rem 1.5rem; }
+    .switch { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2.5rem; padding: 0 0.3rem 0 0; background: none; border: 0; color: var(--ink-2); }
+    .switch::before { content: ""; width: 2.3rem; height: 1.3rem; border-radius: 999px; background: radial-gradient(circle at 0.65rem 50%, #fff 0.45rem, transparent 0.5rem) var(--ink-3); transition: background-position 0.15s ease; }
+    .switch[aria-checked="true"] { color: var(--public); font-weight: 600; }
+    .switch[aria-checked="true"]::before { background: radial-gradient(circle at 1.65rem 50%, #fff 0.45rem, transparent 0.5rem) #c2560f; }
+    .switch:disabled { opacity: 0.5; cursor: progress; }
+    .copy { min-height: 2.2rem; padding: 0 0.8rem; border-radius: 8px; border: 1px solid var(--public); background: var(--public-bg); color: var(--public); }
+    .message { margin: 0 0 1rem; padding: 0.7rem 1rem; border-radius: 8px; border: 1px solid var(--public); background: var(--public-bg); }
     .other { margin-top: 3rem; font-size: 0.9rem; color: var(--ink-2); }
     .other h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-3); }
-    .other ul { padding-left: 1.1rem; }
+    .other ul { list-style: none; padding: 0; margin: 0; }
+    .other .item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding: 0.3rem 0; border-top: 1px solid var(--line); }
+    .other .item > a, .other .item > span { overflow-wrap: anywhere; }
     .other a { color: var(--accent); }
     @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
   </style>
@@ -59,22 +80,184 @@
         <p class="count">{{COUNT}}</p>
       </div>
       <div class="tools">
-        <a class="formats" href="report-formats/">Report formats</a>
-        <input type="search" placeholder="Filter…" aria-label="Filter reports">
+        <a class="link" href="report-formats/">Report formats</a>
+        <button class="link" id="logout" type="button">Log out</button>
       </div>
     </header>
+    <div class="bar">
+      <div class="filters" role="group" aria-label="Show">
+        <button type="button" data-show="all" aria-pressed="true">All <span></span></button>
+        <button type="button" data-show="public" aria-pressed="false">Public <span></span></button>
+        <button type="button" data-show="private" aria-pressed="false">Private <span></span></button>
+      </div>
+      <input type="search" placeholder="Filter…" aria-label="Filter by text">
+    </div>
+    <p class="message" role="status" hidden></p>
+    <noscript><p class="message">Turn on JavaScript to see what is public and to change it.</p></noscript>
     <ul class="cards">
 {{CARDS}}
     </ul>
+    <p class="empty" id="nothing" hidden>Nothing matches.</p>
 {{OTHER}}
+    <section class="other" id="deeper" hidden><h2>Also public</h2><ul></ul></section>
   </div>
   <script>
-    var input = document.querySelector('input[type="search"]');
-    var cards = Array.prototype.slice.call(document.querySelectorAll(".cards > li"));
-    input.addEventListener("input", function () {
-      var q = input.value.trim().toLowerCase();
-      cards.forEach(function (c) { c.hidden = q && c.textContent.toLowerCase().indexOf(q) < 0; });
-    });
+    // What is public lives on the server, where `web share` changes it too. This page only
+    // shows it: it asks on load, every few seconds while visible, and after every click.
+    (function () {
+      var $ = function (sel) { return document.querySelector(sel); };
+      var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+      var input = $('input[type="search"]'), message = $(".message"), deeper = $("#deeper");
+      var shares = null;     // path -> link; null until the server has answered
+      var show = "all";
+      var changes = 0, busy = {};
+
+      function say(text) { message.textContent = text || ""; message.hidden = !text; }
+
+      function call(name, body) {
+        return fetch("/_box/" + name, body && {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+        }).then(function (r) {
+          if (r.status === 401) { location.reload(); return new Promise(function () {}); }   // logged out
+          return r.json().then(function (data) {
+            if (!r.ok) throw new Error(data.error || "error " + r.status);
+            return data;
+          });
+        });
+      }
+
+      function accept(data) {
+        shares = {};
+        data.shares.forEach(function (s) { shares[s.path] = new URL(s.link, location.origin).href; });
+        render();
+      }
+
+      function refresh() {
+        var seen = changes;
+        return call("shares").then(function (data) {
+          if (seen !== changes) return;      // a click overtook this answer
+          accept(data);
+          if (message.dataset.kind === "offline") say("");
+        }, function () {
+          shares = null;
+          render();
+          message.dataset.kind = "offline";
+          say("Can't reach the server, so what is public is unknown right now.");
+        });
+      }
+
+      function toggle(path) {
+        var action = path in shares ? "unshare" : "share";
+        changes++;
+        busy[path] = true;
+        render();
+        call(action, { path: path }).then(function (data) {
+          changes++;
+          delete busy[path];
+          say("");
+          accept(data);
+        }, function (e) {
+          changes++;
+          delete busy[path];
+          message.dataset.kind = "error";
+          say("Could not change " + path + ": " + e.message);
+          refresh();
+        });
+      }
+
+      function copy(button, link) {
+        var done = function () {
+          button.textContent = "Copied";
+          setTimeout(function () { button.textContent = "Copy link"; }, 1500);
+        };
+        if (!navigator.clipboard) { prompt("Copy the link:", link); return; }
+        navigator.clipboard.writeText(link).then(done, function () { prompt("Copy the link:", link); });
+      }
+
+      // The controls are built once per item and then only updated, so focus stays put.
+      function controls(item) {
+        var box = item.querySelector(".share"), path = item.dataset.path;
+        if (!box.firstChild) {
+          var name = item.querySelector("h2, a, span").textContent;
+          var sw = document.createElement("button");
+          sw.type = "button";
+          sw.className = "switch";
+          sw.setAttribute("role", "switch");
+          sw.setAttribute("aria-label", "Public: " + name);
+          sw.addEventListener("click", function () { toggle(path); });
+          var cp = document.createElement("button");
+          cp.type = "button";
+          cp.className = "copy";
+          cp.textContent = "Copy link";
+          cp.setAttribute("aria-label", "Copy link to " + name);
+          cp.addEventListener("click", function () { copy(cp, shares[path]); });
+          box.append(sw, cp);
+        }
+        return box;
+      }
+
+      function render() {
+        // Things shared by `web share` that this page has no entry for, such as a file
+        // inside a folder.
+        var listed = {};
+        all(".item:not(.deeper)").forEach(function (i) { listed[i.dataset.path] = true; });
+        var list = deeper.querySelector("ul");
+        all(".item.deeper").forEach(function (i) {
+          if (shares && !(i.dataset.path in shares) && !busy[i.dataset.path]) i.remove(); else listed[i.dataset.path] = true;
+        });
+        Object.keys(shares || {}).forEach(function (path) {
+          if (listed[path]) return;
+          var li = document.createElement("li"), label = document.createElement("span"), box = document.createElement("div");
+          li.className = "item deeper";
+          li.dataset.path = path;
+          label.textContent = path;
+          box.className = "share";
+          li.append(label, box);
+          list.append(li);
+        });
+
+        var q = input.value.trim().toLowerCase();
+        var count = { all: 0, public: 0, private: 0 };
+        var visible = 0;
+        all(".item").forEach(function (item) {
+          var path = item.dataset.path, isPublic = !!shares && path in shares;
+          var box = controls(item), sw = box.firstChild;
+          box.hidden = !shares;
+          sw.textContent = isPublic ? "Public" : "Private";
+          sw.title = isPublic ? "Anyone with the link can open it" : "Only you can open it";
+          sw.setAttribute("aria-checked", isPublic);
+          sw.disabled = !!busy[path];
+          box.lastChild.hidden = !isPublic;
+
+          var text = Array.prototype.map.call(item.children, function (c) { return c === box ? "" : c.textContent; }).join(" ");
+          var match = !q || (text + " " + path).toLowerCase().indexOf(q) >= 0;
+          if (match) { count.all++; count[isPublic ? "public" : "private"]++; }
+          item.hidden = !match || (show !== "all" && show !== (isPublic ? "public" : "private"));
+          if (!item.hidden) visible++;
+        });
+        all(".other").forEach(function (s) { s.hidden = !s.querySelector(".item:not([hidden])"); });
+        $("#nothing").hidden = visible > 0 || !(q || show !== "all");
+        all(".filters button").forEach(function (b) {
+          var known = shares || b.dataset.show === "all";
+          b.setAttribute("aria-pressed", b.dataset.show === show);
+          b.disabled = !known;
+          b.querySelector("span").textContent = known ? count[b.dataset.show] : "";
+        });
+      }
+
+      input.addEventListener("input", render);
+      all(".filters button").forEach(function (b) {
+        b.addEventListener("click", function () { show = b.dataset.show; render(); });
+      });
+      $("#logout").addEventListener("click", function () {
+        fetch("/_box/logout", { method: "POST", redirect: "manual" }).then(function () { location.reload(); });
+      });
+      var refreshIfVisible = function () { if (!document.hidden) refresh(); };
+      document.addEventListener("visibilitychange", refreshIfVisible);
+      window.addEventListener("pageshow", refreshIfVisible);
+      setInterval(refreshIfVisible, 4000);
+      render();
+    })();
   </script>
 </body>
 </html>

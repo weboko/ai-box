@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-# Runs every long-lived process of a box — its agents ($BOX_AGENTS), the web server and the
-# Cloudflare tunnel — and restarts whichever one exits, leaving the others alone.
+# Runs every long-lived process of the box — its agents ($BOX_AGENTS), cron, the web server
+# and the Cloudflare tunnel — and restarts whichever one exits, leaving the others alone.
 
 logs="$HOME/logs"
 mkdir -p "$logs" "$HOME/www"
@@ -18,6 +18,14 @@ supervise() {
   done
 }
 export -f supervise
+
+# cloudflared logs the address of every request that fails or is cut short. Share links must
+# not end up in a log, so blank their tokens. It reads its own token from TUNNEL_TOKEN.
+run_tunnel() (
+  set -o pipefail
+  cloudflared tunnel --no-autoupdate run 2>&1 | sed -u -E 's#/s/[A-Za-z0-9_-]+#/s/[hidden]#g'
+)
+export -f run_tunnel
 
 pgs=()
 claude_here=0
@@ -50,11 +58,18 @@ orchestrator=/opt/box-context/skills/agent-orchestrator/bin/schedule.sh
 [ -x "$orchestrator" ] && "$orchestrator" sync >>"$logs/cron.log" 2>&1
 start cron cron -f
 
-start web caddy file-server --browse --root "$HOME/www" --listen ":${WEB_PORT:-8080}"
+# Moves reports from ~/www to ~/www/report if an older version left any there, and brings the
+# list of reports up to date with the skill.
+publisher=/opt/box-context/skills/create-report/scripts/publish.sh
+[ -f "$publisher" ] && bash "$publisher" --index >>"$logs/web.log" 2>&1
+
+# The gateway answers on $WEB_PORT: login, share links, and what they allow from the file
+# server, which has no login and listens on loopback only. If either is down, nothing is served.
+start files caddy run --config /usr/local/lib/box-web/Caddyfile --adapter caddyfile
+start web web serve
 
 if [ -n "${TUNNEL_TOKEN:-}" ]; then
-  # cloudflared reads the token from TUNNEL_TOKEN.
-  start tunnel cloudflared tunnel --no-autoupdate run
+  start tunnel run_tunnel
 else
   echo "$(hostname): tunnel skipped: no TUNNEL_TOKEN" | tee -a "$logs/tunnel.log" >&2
 fi

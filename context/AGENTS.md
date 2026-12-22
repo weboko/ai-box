@@ -23,13 +23,22 @@ Commits and tags may be signed automatically with this box's key. Don't pass
 
 ## Publishing
 
-Files in `~/www` are served by this box's web server and may be published on the internet
-through a Cloudflare tunnel. Put things there to share them (reports, previews, built
-sites) and never anything secret. A dev server on another port is not published unless
-the user adds a hostname for it in Cloudflare.
+Files in `~/www` are served by this box's web server, usually on the internet through a
+Cloudflare tunnel. The site is private: only the user can log in. Put things there to show
+them to the user (reports, previews, built sites), and never anything secret, because any
+page may be shared later.
 
-Research reports go through the `create-report` skill. It owns `~/www/index.html` (the list
-of reports) and rebuilds it on every publish, so don't edit that file by hand.
+`web share <path>` makes one file or folder public and prints a link that anyone can open;
+`web unshare <path>` ends it and `web list` shows what is public. Paths are relative to
+`~/www`. Share only when the user asks, and only what they asked for. Don't touch
+`~/.box-web/` (the login and the links) directly.
+
+The login covers only this web server. A dev server on another port is not published unless
+the user adds a hostname for it in Cloudflare, and then it has no login of its own.
+
+Research reports go through the `create-report` skill and live in `~/www/report/`. The skill
+owns `~/www/report/index.html` (the list of reports) and rebuilds it on every publish, so
+don't edit that file by hand. The rest of `~/www` is free for other pages.
 
 ## Dogfooding
 

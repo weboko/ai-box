@@ -11,7 +11,7 @@ set -euo pipefail
 
 skill_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 www="${WWW_ROOT:-$HOME/www}"
-dest="$www/report-formats"
+dest="$www/report/report-formats"
 templates="$skill_dir/assets/templates"
 examples="$skill_dir/examples"
 
@@ -60,7 +60,7 @@ publish_all() {
   local v tmp n cards
   v=$(version)
   if [ -f "$dest/.version" ] && [ "$(cat "$dest/.version")" = "$v" ]; then return 0; fi
-  tmp="$dest.publishing"
+  tmp="$www/report/.report-formats.publishing"
   rm -rf "$tmp"
   mkdir -p "$tmp/shots"
   cards=""
@@ -85,7 +85,6 @@ publish_all() {
   jq -Rrs --rawfile cards "$tmp/.cards" 'gsub("\\{\\{CARDS\\}\\}"; $cards)' "$skill_dir/assets/formats-index.html" >"$tmp/index.html"
   rm -f "$tmp/.cards"
   echo "$v" >"$tmp/.version"
-  mkdir -p "$www"
   rm -rf "$dest"
   mv "$tmp" "$dest"
 }
@@ -103,7 +102,7 @@ case "${1:-}" in
     ;;
   "")
     publish_all
-    public_url "report-formats/"
+    public_url "report/report-formats/"
     ;;
   -*)
     die "unknown option $1"
@@ -111,7 +110,7 @@ case "${1:-}" in
   *)
     [ -d "$templates/$1" ] || die "unknown template '$1' (formats.sh --list)"
     publish_all
-    if [ -f "$examples/$1/index.html" ]; then echo "example:     $(public_url "report-formats/$1/")"; fi
-    echo "all formats: $(public_url "report-formats/")"
+    if [ -f "$examples/$1/index.html" ]; then echo "example:     $(public_url "report/report-formats/$1/")"; fi
+    echo "all formats: $(public_url "report/report-formats/")"
     ;;
 esac

@@ -1,0 +1,14 @@
+# The file server behind the gateway (web.mjs serve). It has no login of its own, so it
+# listens on loopback only.
+{
+	admin off
+	auto_https off
+}
+
+:{$WEB_FILES_PORT:18080} {
+	bind 127.0.0.1
+	root * {$HOME}/www
+	file_server browse {
+		hide .*
+	}
+}
