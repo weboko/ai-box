@@ -1,78 +1,6 @@
 services:
-  codex:
-    build:
-      context: .
-      dockerfile: Dockerfile.codex
-
-    container_name: codex-box
-    hostname: ${BOX_HOST:-local}-codex
-
-    restart: unless-stopped
-    init: true
-
-    stdin_open: true
-    tty: true
-
-    working_dir: /codex-box
-
-    # Optional host secrets/config (gitignored, so absent on a fresh clone).
-    # Values here are overridden by the `environment:` block below.
-    env_file:
-      - path: .env
-        required: false
-
-    environment:
-      HOME: /codex-box
-      CODEX_HOME: /codex-box/.codex
-      TERM: xterm-256color
-
-    volumes:
-      - ./codex-box:/codex-box
-      # Shared instructions and skills, linked into place by entrypoint.sh. The whole
-      # directory, not single files: a file mount loses the file when an editor saves by
-      # replacing it.
-      - ./context:/opt/box-context:ro
-
-    stop_grace_period: 20s
-
-  claude:
-    build:
-      context: .
-      dockerfile: Dockerfile.claude
-
-    container_name: claude-box
-    hostname: ${BOX_HOST:-local}-claude
-
-    restart: unless-stopped
-    init: true
-
-    stdin_open: true
-    tty: true
-
-    working_dir: /claude-box
-
-    # Optional host secrets/config (gitignored, so absent on a fresh clone).
-    # Values here are overridden by the `environment:` block below.
-    env_file:
-      - path: .env
-        required: false
-
-    environment:
-      HOME: /claude-box
-      CLAUDE_CONFIG_DIR: /claude-box/.claude
-      TERM: xterm-256color
-
-    volumes:
-      - ./claude-box:/claude-box
-      - ./context:/opt/box-context:ro
-
-    stop_grace_period: 20s
-
-  # Claude and Codex together in one container. Opt-in: a plain `docker compose up` skips
-  # it; name it to start it (`docker compose up -d box`).
+  # Claude and Codex together, with the web server and cron.
   box:
-    profiles: [box]
-
     build:
       context: .
       dockerfile: Dockerfile.box
@@ -102,6 +30,9 @@ services:
 
     volumes:
       - ./ai-box:/ai-box
+      # Shared instructions and skills, linked into place by entrypoint.sh. The whole
+      # directory, not single files: a file mount loses the file when an editor saves by
+      # replacing it.
       - ./context:/opt/box-context:ro
 
     stop_grace_period: 20s

@@ -7,7 +7,7 @@ set -euo pipefail
 n=0
 until claude auth status >/dev/null 2>&1; do
   if [ $((n % 6)) -eq 0 ]; then
-    echo "$(hostname): claude not logged in; run: ./box run --rm ${BOX_SERVICE:-claude} claude auth login" >&2
+    echo "$(hostname): claude not logged in; run: ./box run --rm box claude auth login" >&2
   fi
   n=$((n + 1))
   sleep 5

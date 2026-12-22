@@ -16,7 +16,7 @@ daemon_alive() {
 n=0
 until codex login status >/dev/null 2>&1; do
   if [ $((n % 6)) -eq 0 ]; then
-    echo "$(hostname): codex not logged in; run: ./box run --rm ${BOX_SERVICE:-codex} codex login --device-auth" >&2
+    echo "$(hostname): codex not logged in; run: ./box run --rm box codex login --device-auth" >&2
   fi
   n=$((n + 1))
   sleep 5

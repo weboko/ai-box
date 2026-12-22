@@ -72,9 +72,9 @@ message:
 Then continue working **without waiting for a reply**. Example:
 
 > I'll make this a **Roadmap**: your answer changes as usage grows, so a timeline with the
-> break-even month shows it best. Example: https://example.com/report-formats/roadmap/ —
+> break-even month shows it best. Example: https://example.com/report/report-formats/roadmap/ —
 > reply with longread, paper, notebook, cockpit, blueprint or atlas to switch (all formats:
-> https://example.com/report-formats/).
+> https://example.com/report/report-formats/).
 
 If the user replies with another template while you work, switch. The brief stays as it is:
 run `new-report.sh --switch <slug> <template>` and render again from the brief. If you had
@@ -90,4 +90,4 @@ answer, because they asked a question. Example:
 > numbers. Each tile recomputes as they drag the conditions, but there's no top-to-bottom
 > argument. **Notebook** shows every derivation and reruns it, but it reads like an
 > engineer's artefact. **Longread** is the easiest to read through, with one calculator
-> inside the article. All formats: https://example.com/report-formats/
+> inside the article. All formats: https://example.com/report/report-formats/

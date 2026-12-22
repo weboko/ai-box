@@ -93,7 +93,7 @@ fi
 base="$date-${kebab:-report}"
 slug=$base
 n=2
-while [ -e "$reports/$slug" ] || [ -e "$www/$slug" ]; do
+while [ -e "$reports/$slug" ] || [ -e "$www/report/$slug" ] || [ -e "$www/$slug" ]; do
   slug="$base-$n"
   n=$((n + 1))
 done
