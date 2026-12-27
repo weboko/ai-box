@@ -44,6 +44,11 @@ for agent in ${BOX_AGENTS:-}; do
   start "$agent" "$agent-daemon.sh"
 done
 
+# Follows the user's web sources (skill: source-watch). A service rather than a cron job: cron
+# drops the environment, and with it the Telegram token and WWW_DOMAIN. Idle without routines.
+watcher=/opt/box-context/skills/source-watch/bin/watch
+[ -x "$watcher" ] && start source-watch "$watcher" serve
+
 # cron fires scheduled agent runs. Its crontab lives outside $HOME and is lost when the
 # container is recreated, so rebuild the agent-orchestrator block from the specs first.
 orchestrator=/opt/box-context/skills/agent-orchestrator/bin/schedule.sh

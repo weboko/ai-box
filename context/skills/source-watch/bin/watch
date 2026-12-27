@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""source-watch: follow web sources on a schedule, and hear only about what is new.
+
+  watch status                      routines, when each source is next due, models, problems
+  watch validate                    check config.toml and every routine
+  watch test ROUTINE [SOURCE]       fetch sources and list what they have; saves nothing, sends nothing
+  watch run ROUTINE [--all] [--sample N]
+                                    check what is due now (--all: every source), analyse, publish, send
+                                    --sample N: also treat the N newest archived items per source as new
+  watch telegram connect            link the bot in SOURCE_WATCH_TELEGRAM_TOKEN to your chat
+  watch telegram test               send a test message
+  watch serve                       run routines as they fall due (the box starts this itself)
+"""
+import fcntl, sys, time, traceback
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sw import config, fetch, telegram
+from sw.due import next_due
+from sw.engine import Routine, log
+
+
+def lock(wait=False):
+    config.HOME.mkdir(parents=True, exist_ok=True)
+    f = open(config.HOME / ".lock", "w")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+    except BlockingIOError:
+        return None
+    return f
+
+
+def tick():
+    """Run whatever is due. A routine that breaks is reported once and doesn't stop the others."""
+    held = lock()
+    if not held:
+        return
+    with held:
+        path = config.HOME / "data/errors.json"
+        before = config.load(path, {})
+        errors = {}
+        for name in config.names():
+            try:
+                r = config.routine(name)
+                if r.get("enabled", True):
+                    job = Routine(r)
+                    if job.has_work():
+                        job.run()
+            except Exception as e:
+                errors[name] = str(e)[:500] or type(e).__name__
+                if before.get(name) != errors[name]:
+                    log(name, f"BROKEN: {errors[name]}" if isinstance(e, config.ConfigError) else traceback.format_exc())
+                    if telegram.ready():
+                        try:
+                            telegram.send(f"⚠️ <b>{telegram.esc(name)}</b> can't run:\n{telegram.esc(errors[name])}")
+                        except telegram.TelegramError as x:
+                            log(name, f"Telegram: {x}")
+        if errors != before:
+            config.save(path, errors)
+
+
+def serve():
+    log("serve", f"watching {config.HOME}, Telegram {'ready' if telegram.ready() else 'not set up'}")
+    while True:
+        try:
+            tick()
+        except Exception:
+            traceback.print_exc()
+        time.sleep(60)
+
+
+def status():
+    c = config.settings()
+    print("Models: " + ", ".join(f"{k} = {v['model']} ({v['effort']})" for k, v in c["models"].items()))
+    print("Telegram: " + ("connected" if telegram.ready() else "no token" if not telegram.token() else "not connected (watch telegram connect)"))
+    now = datetime.now(timezone.utc)
+    for name in config.names():
+        try:
+            r = config.routine(name)
+        except config.ConfigError as e:
+            print(f"\n{name}: BROKEN {e}")
+            continue
+        job = Routine(r, now)
+        print(f"\n{name}: {r['title']}, at {r['at']} {r['timezone']}" + ("" if r.get("enabled", True) else "  [paused]"))
+        print(f"  {job.st.get('url') or 'no page yet'}")
+        print(f"  {len(job.items)} items archived, {len(job.waiting())} waiting, AI cost so far ${job.st['cost']:.2f} at list price")
+        if job.st.get("publish_error"):
+            print(f"  page NOT updated: {job.st['publish_error']}")
+        for s in r["sources"]:
+            ss = job.source(s)
+            nxt = next_due(s, ss, r, now)
+            print(f"  - {s['name']} [{s['kind']}, {s['every']}]  checked {(ss.get('checked') or 'never')[:10]}, next "
+                  + (f"{nxt.astimezone(r['tz']):%a %d %b %H:%M}" if nxt else "?") + (f"  FAILING x{ss['failures']}: {ss['error']}" if ss.get("failures") else ""))
+
+
+def validate():
+    config.settings()
+    bad = 0
+    for name in config.names():
+        try:
+            config.routine(name)
+            print(f"{name}: ok")
+        except config.ConfigError as e:
+            bad += 1
+            print(e)
+    sys.exit(1 if bad else 0)
+
+
+def test(name, only=None):
+    r = config.routine(name)
+    todo = [s for s in r["sources"] if not only or s["name"] == only]
+    if not todo:
+        raise config.ConfigError(f"no source '{only}' in {name}")
+    bad = 0
+    for s in todo:
+        print(f"\n{s['name']} [{s['kind']}]")
+        st = {}
+        try:
+            items = fetch.collect(s, st, r, [])
+            if s["kind"] == "changes":
+                print(f"  ok: {len(st['lines'])} lines of text to compare against")
+                continue
+            print(f"  ok: {len(items)} items" + (f", ${st['cost']:.3f}" if st.get("cost") else ""))
+            for i in items[:5]:
+                print(f"  - {i['published'] or '(no date)'}  {i['title'][:90]}\n      {i['url']}")
+            if items:
+                fetch.read(items[0], r)
+                print(f"  text of the first: {len(items[0]['text']):,} characters" + (f" ({items[0]['note']})" if items[0]["note"] else ""))
+        except Exception as e:
+            bad += 1
+            print(f"  FAILED: {e}")
+    sys.exit(1 if bad else 0)
+
+
+def main(a):
+    match a:
+        case ["status"]: status()
+        case ["validate"]: validate()
+        case ["test", name]: test(name)
+        case ["test", name, src]: test(name, src)
+        case ["run", name, *opts] if set(opts) <= {"--all"} or "--sample" in opts:
+            n = int(opts[opts.index("--sample") + 1]) if "--sample" in opts else 0
+            r = config.routine(name)
+            with lock(wait=True):
+                Routine(r).run("--all" in opts, n)
+        case ["telegram", "connect"]: telegram.connect()
+        case ["telegram", "test"]:
+            if not telegram.ready():
+                raise telegram.TelegramError("not set up: needs SOURCE_WATCH_TELEGRAM_TOKEN, then: watch telegram connect")
+            telegram.send("Test message from source-watch.")
+        case ["serve"]: serve()
+        case ["-h" | "--help" | "help"] | []: print(__doc__)
+        case _: sys.exit(f"watch: don't understand {' '.join(a)!r}\n{__doc__}")
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except (config.ConfigError, telegram.TelegramError) as e:
+        sys.exit(f"watch: {e}")
+    except (IndexError, ValueError) as e:
+        sys.exit(f"watch: bad arguments ({e})")
