@@ -1,0 +1,38 @@
+# One routine = one schedule, one Telegram message per run, one web page.
+# Save as ~/source-watch/routines/<name>.toml. Changes apply within a minute.
+
+title = "Investment letters"
+at = "07:00"                    # when its checks run, on the days the sources are due
+interests = """
+What you want from these sources, in your own words: topics, companies, questions.
+Also what to skip.
+"""
+# enabled = false               # pause it
+# timezone = "America/New_York"
+# [models.analyse]              # a model for this routine only
+# model = "..."
+# effort = "high"
+
+# every: day | week | month | quarter | year
+#   on = "mon"          week: which weekday (default mon)
+#   from_day = 20       month/quarter/year: first check on this day of the period (default 1)
+#   recheck_days = 7    after that, look again this often until something new appears
+#                       (default 7 for quarter and year, off for the rest; 0 = off)
+
+[[sources]]
+name = "YC blog"
+kind = "feed"                   # RSS or Atom, including YouTube channels and GitHub releases
+url = "https://www.ycombinator.com/blog/rss"
+every = "week"
+
+[[sources]]
+name = "Oaktree memos"
+kind = "links"                  # a page that lists items; match = regex on their addresses
+url = "https://www.oaktreecapital.com/insights/memos"
+match = "/insights/memo/."
+every = "month"
+
+# kind = "changes"  url                    text added to one page
+# kind = "ai"       url, hint (optional)   a list `links` can't separate; the scrape model picks the items
+# kind = "search"   query                  no page to read; the scrape model searches the web
+# kind = "sec"      cik, forms = ["13F-HR", "10-K"]   company filings

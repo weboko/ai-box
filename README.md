@@ -157,6 +157,8 @@ Skills so far:
   knowledge tasks keep updating one folder, either a local git repo or a GitHub repo the
   skill can create (private by default) and push to. State lives in `~/.agent-orchestrator`; the crontab is rebuilt
   from it on every box start.
+- `source-watch`: follows web sources (letters, blogs, talks, filings, organisations' sites) on
+  schedules you set, and tells you only about what is new. See [Source watch](#source-watch).
 - `create-dogfooding`, `perform-dogfooding`, `update-dogfooding`: dogfooding for any repo
   (library, CLI, app, service). `create-` writes a spec of intended behavior into the repo's
   `.dogfooding/` (or `~/.dogfooding/<owner>/<repo>/`): one Markdown file per feature, scenarios
@@ -171,6 +173,38 @@ Skills so far:
 
 Edits apply to the next session without a rebuild. A newly added skill folder is linked on
 the next start: `./box restart <service>`. The agents cannot modify these files.
+
+## Source watch
+
+Tell the agent what to follow ("watch the Oaktree memos monthly and these fund letters quarterly,
+every morning at 7"). A routine is one schedule with any number of sources, each checked every
+day, week, month, quarter or year. A run that finds something relevant sends one Telegram message
+that links to the routine's web page, which has the full summaries and the archive.
+
+Scripts do the fetching, comparing and sending. AI runs only when it is needed: one model reads
+messy pages and searches the web, another reads new items and tailors them to your interests.
+
+Set up Telegram once:
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) and put its token in `.env` as
+   `SOURCE_WATCH_TELEGRAM_TOKEN`.
+2. Recreate the box: `./box up -d --force-recreate box`.
+3. `./box exec box /opt/box-context/skills/source-watch/bin/watch telegram connect`, then open
+   the link it prints and press Start.
+
+Settings are plain files in the box's home (`./ai-box/source-watch/` on the host). Changes apply
+within a minute, without a restart:
+
+| To change | Edit |
+|---|---|
+| Models and effort, time zone, language, limits | `config.toml` (every setting is explained in the skill's `templates/config.toml`) |
+| Time, sources, how often, interests, or models for one routine | `routines/<name>.toml` |
+
+`watch status` shows every routine, when each source is next due, failures and AI cost so far.
+The log is `~/logs/source-watch.log`. Only the combined `box` runs the schedule, not the separate
+`claude` and `codex` boxes. Pages are as public as the rest of the website.
+
+Tests: `python3 -m unittest discover -s context/skills/source-watch/tests`.
 
 ## Priming toolchains
 
